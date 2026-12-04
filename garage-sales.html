@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sourcing Route — Sat Dec 5 – Sun Dec 6, 2026</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  :root{
+    --ink:#0F1E24;
+    --slate:#3A4B52;
+    --line:#C3CBC7;
+    --bg:#DDE2DF;
+    --card:#F6F7F5;
+    --patina:#2F6F68;
+    --rust:#9A3A22;
+    --gold:#B8891C;
+    --mono: ui-monospace, "SF Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--ink);font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---- masthead ---- */
+  header{
+    padding:18px 16px 12px;
+    border-bottom:2px solid var(--ink);
+    background:var(--bg);
+  }
+  .eyebrow{
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--slate);margin:0 0 6px;
+  }
+  h1{
+    margin:0;font-size:26px;line-height:1.02;letter-spacing:-.025em;
+    font-weight:800;text-transform:uppercase;
+  }
+  h1 em{font-style:normal;display:block;font-size:15px;letter-spacing:.01em;
+    font-weight:600;text-transform:none;color:var(--slate);margin-top:6px}
+
+  /* ---- map ---- */
+  #map{height:44vh;min-height:260px;width:100%;background:#C8D2CE;border-bottom:2px solid var(--ink)}
+  .leaflet-container{font-family:var(--sans)}
+  .shield-pin{background:none;border:none}
+  .shield{
+    width:30px;height:34px;display:flex;align-items:center;justify-content:center;
+    color:#fff;font-family:var(--mono);font-size:14px;font-weight:700;
+    clip-path:polygon(50% 0,100% 22%,100% 78%,50% 100%,0 78%,0 22%);
+    box-shadow:0 2px 5px rgba(0,0,0,.35);
+  }
+  .shield.active{outline:none;transform:scale(1.22);transition:transform .18s}
+  .t-estate{background:var(--rust)}
+  .t-garage{background:var(--patina)}
+  .t-moving{background:var(--gold)}
+
+  /* ---- controls ---- */
+  .controls{
+    display:flex;gap:6px;flex-wrap:wrap;align-items:center;
+    padding:10px 16px;border-bottom:1px solid var(--line);
+    position:sticky;top:0;background:var(--bg);z-index:500;
+  }
+  .chip{
+    font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;
+    padding:6px 10px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);
+    cursor:pointer;border-radius:0;
+  }
+  .chip[aria-pressed="true"]{background:var(--ink);color:var(--card)}
+  .chip:focus-visible{outline:2.5px solid var(--gold);outline-offset:2px}
+  .spacer{flex:1}
+  .daygroup{display:inline-flex;gap:6px;align-items:center}
+  .divider{width:1px;height:20px;background:var(--line);margin:0 2px}
+  .day{
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;
+    padding:2px 6px;border:1.5px solid var(--ink);margin-left:6px;white-space:nowrap;
+  }
+
+  /* ---- list ---- */
+  main{padding:0 0 40px}
+  .stop{
+    display:grid;grid-template-columns:44px 1fr;gap:12px;
+    padding:16px;border-bottom:1px solid var(--line);
+    background:var(--bg);cursor:pointer;text-align:left;width:100%;
+    border-left:0;border-right:0;border-top:0;font:inherit;color:inherit;
+  }
+  .stop:hover,.stop:focus-visible{background:var(--card)}
+  .stop:focus-visible{outline:2.5px solid var(--gold);outline-offset:-3px}
+  .stop.sel{background:var(--card);box-shadow:inset 4px 0 0 var(--ink)}
+
+  .badge{display:flex;flex-direction:column;align-items:center;gap:5px}
+  .badge .num{
+    width:34px;height:38px;display:flex;align-items:center;justify-content:center;
+    color:#fff;font-family:var(--mono);font-weight:700;font-size:15px;
+    clip-path:polygon(50% 0,100% 22%,100% 78%,50% 100%,0 78%,0 22%);
+  }
+  .badge .mi{font-family:var(--mono);font-size:10px;color:var(--slate);letter-spacing:.02em}
+
+  .stop h2{margin:0 0 3px;font-size:16px;line-height:1.2;letter-spacing:-.01em;font-weight:700}
+  .kind{
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
+    padding:2px 6px;color:#fff;display:inline-block;margin-bottom:6px;
+  }
+  .addr{margin:0;font-size:13.5px;color:var(--slate);line-height:1.35}
+  .hours{font-family:var(--mono);font-size:13px;margin:7px 0 0;font-weight:600}
+  .hours .warn{color:var(--rust)}
+  .goods{margin:6px 0 0;font-size:13px;line-height:1.45;color:var(--slate)}
+  .links{margin-top:9px;display:flex;gap:14px;flex-wrap:wrap}
+  .links a{
+    font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--ink);text-underline-offset:3px;
+  }
+
+  /* ---- signature: the open-window timeline ---- */
+  .clock{
+    padding:18px 16px 22px;border-top:2px solid var(--ink);background:var(--card);
+  }
+  .clock h3{
+    margin:0 0 2px;font-family:var(--mono);font-size:11px;letter-spacing:.16em;
+    text-transform:uppercase;font-weight:700;
+  }
+  .clock p{margin:0 0 14px;font-size:12.5px;color:var(--slate)}
+  .ruler{position:relative;height:14px;margin-left:46px;border-bottom:1px solid var(--ink)}
+  .ruler span{
+    position:absolute;top:0;font-family:var(--mono);font-size:9.5px;color:var(--slate);
+    transform:translateX(-50%);
+  }
+  .row{display:grid;grid-template-columns:46px 1fr;align-items:center;gap:0;height:19px}
+  .row b{font-family:var(--mono);font-size:10.5px;font-weight:600;color:var(--slate)}
+  .track{position:relative;height:19px}
+  .bar{position:absolute;top:5px;height:9px}
+  .bar.open-end{
+    -webkit-mask-image:linear-gradient(90deg,#000 60%,transparent 100%);
+    mask-image:linear-gradient(90deg,#000 60%,transparent 100%);
+  }
+  .note{
+    padding:16px;font-size:12.5px;line-height:1.55;color:var(--slate);
+    border-top:1px solid var(--line);
+  }
+  .note strong{color:var(--ink)}
+
+  @media (min-width:760px){
+    #map{height:52vh}
+    h1{font-size:34px}
+    .wrap{max-width:840px;margin:0 auto}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important;animation:none!important}
+  }
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <p class="eyebrow">Sat Dec 5 – Sun Dec 6, 2026 · sorted from Boulder City</p>
+  <h1>Weekend sale route<em>22 stops, nearest first. Straight-line miles from 89005 — add roughly 20–30% for actual driving.</em></h1>
+</header>
+
+<div id="map"></div>
+
+<div class="controls wrap">
+  <button class="chip" data-filter="all" aria-pressed="true">All 22</button>
+  <button class="chip" data-filter="estate" aria-pressed="false">Estate</button>
+  <button class="chip" data-filter="garage" aria-pressed="false">Garage</button>
+  <button class="chip" data-filter="moving" aria-pressed="false">Moving</button>
+  <span class="daygroup" id="daygroup" hidden>
+    <span class="divider"></span>
+    <button class="chip" data-day="all" aria-pressed="true">Sat + Sun</button>
+    <button class="chip" data-day="Sat" aria-pressed="false">Sat</button>
+    <button class="chip" data-day="Sun" aria-pressed="false">Sun</button>
+  </span>
+  <span class="spacer"></span>
+  <button class="chip" id="sortBtn" aria-pressed="false">Sort: distance</button>
+</div>
+
+<main class="wrap" id="list"></main>
+
+<section class="clock wrap">
+  <h3>Open windows</h3>
+  <p>Where a listing gave no closing time, the bar fades out. Numbers match the pins.</p>
+  <div id="chart"></div>
+  <div class="ruler" id="ruler"></div>
+</section>
+
+<p class="note wrap">
+  <strong>Where this came from:</strong> Craigslist, EstateSales.net and YardSaleTreasureMap, checked Thu Dec 3. EstateSales.org would not load. YardSaleTreasureMap entries come from its list page only. Left off: four Craigslist posts pinned at “Durango” with no street address, one October post, and Friday-only sales. Recheck listings before driving.</p>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+
+const ORIGIN = [35.9782266, -114.8344942];
+const ORIGIN_LABEL = "Boulder City 89005";
+const SALES = [
+  {
+    "n": 1,
+    "mi": 0.0,
+    "type": "moving",
+    "title": "Two-day estate / moving sale",
+    "addr": "Address on listing (pin is approximate)",
+    "city": "Boulder City, NV 89005",
+    "lat": 35.978227,
+    "lng": -114.834494,
+    "start": 8,
+    "end": 14,
+    "hours": "8 am – 2 pm",
+    "day": "Sat",
+    "goods": "Queen bedroom set, mattress, La-Z-Boy sleeper sofa, wood buffet. Cash only.",
+    "url": "https://www.estatesales.net/NV/Boulder-City/89005/5170068"
+  },
+  {
+    "n": 2,
+    "mi": 1.2,
+    "type": "estate",
+    "title": "Parkway Antiques estate sale",
+    "addr": "1525 Sandra Dr",
+    "city": "Boulder City, NV 89005",
+    "lat": 35.961087,
+    "lng": -114.836804,
+    "start": 9,
+    "end": 15,
+    "hours": "9 am – 3 pm",
+    "day": "Sat + Sun",
+    "goods": "MCM and roll top desks, furniture, tools, generator, gun safe, sewing machine, stereo, cassettes, vintage flags. Cash only; bring your own loading help.",
+    "url": "https://www.estatesales.net/NV/Boulder-City/89005/5177004"
+  },
+  {
+    "n": 3,
+    "mi": 8.3,
+    "type": "garage",
+    "title": "Antiques and crafts garage sale",
+    "addr": "824 Zinnia Cir",
+    "city": "Henderson, NV 89015",
+    "lat": 36.045869,
+    "lng": -114.957759,
+    "start": 8,
+    "end": 14,
+    "hours": "8 am – 2 pm",
+    "day": "Sat + Sun",
+    "goods": "Antiques and craft items. Post says daily until after Christmas, but its date links skip Saturday.",
+    "url": "https://www.craigslist.org/view/d/henderson-in-garage-sale/pNs2oTKsQy42QGDtvhe7Vi"
+  },
+  {
+    "n": 4,
+    "mi": 9.5,
+    "type": "garage",
+    "title": "Multi-family yard sale",
+    "addr": "407 Daffodil Dr",
+    "city": "Henderson, NV 89015",
+    "lat": 36.02634,
+    "lng": -114.994632,
+    "start": 7,
+    "end": 14,
+    "hours": "7 am – 2 pm",
+    "day": "Sat",
+    "goods": "Home goods, decor, clothes, books, some furniture.",
+    "url": "https://www.craigslist.org/view/d/the-lakes-multi-family-yard-sale/3L36wHvA1h3osZCUXiUVMz"
+  },
+  {
+    "n": 5,
+    "mi": 12.4,
+    "type": "garage",
+    "title": "Big garage sale",
+    "addr": "234 Paradise Bird St",
+    "city": "Henderson, NV 89074",
+    "lat": 36.04466,
+    "lng": -115.040635,
+    "start": 8,
+    "end": 14,
+    "hours": "8 am – 2 pm",
+    "day": "Sat + Sun",
+    "goods": "Clothes, shoes, purses, glassware, tools, Christmas decor, housewares. Restocked through the weekend.",
+    "url": "https://www.craigslist.org/view/d/henderson-garage-sale-big-one/6Nuy4yhADn5K4TojA9qKot"
+  },
+  {
+    "n": 6,
+    "mi": 15.6,
+    "type": "estate",
+    "title": "From Soup to Nuts estate sale",
+    "addr": "2885 Hartwick Pines Dr",
+    "city": "Henderson, NV 89052",
+    "lat": 35.955814,
+    "lng": -115.112785,
+    "start": 8,
+    "end": 15,
+    "hours": "8 am – 3 pm",
+    "day": "Sat",
+    "goods": "Furniture, kitchen, holiday items, designer purses, jewelry, patio and garage items.",
+    "url": "https://www.estatesales.net/NV/Henderson/89052/5179164"
+  },
+  {
+    "n": 7,
+    "mi": 15.8,
+    "type": "garage",
+    "title": "Video games and vintage toys",
+    "addr": "Elm St (no house number)",
+    "city": "Henderson, NV",
+    "lat": 35.9878,
+    "lng": -115.1167,
+    "start": 17,
+    "end": null,
+    "hours": "Time unclear (“5:00”) – message first",
+    "day": "Sat + Sun",
+    "goods": "Atari through PS5 games; vintage Star Wars, G.I. Joe, Transformers (toy post covers Sunday). Reads like a seller at home more than a sale.",
+    "url": "https://www.craigslist.org/view/d/henderson-playstation-nintendo-gamecube/x8S8eJZDsCV6avLkcbHSwK"
+  },
+  {
+    "n": 8,
+    "mi": 15.8,
+    "type": "estate",
+    "title": "Elaborate Holiday Sale",
+    "addr": "1871 Morganton Dr",
+    "city": "Henderson, NV 89052",
+    "lat": 35.960818,
+    "lng": -115.116939,
+    "start": 9,
+    "end": 14,
+    "hours": "9 am – 2 pm",
+    "day": "Sun",
+    "goods": "Holiday items. Cash or Zelle. No signs at the sale.",
+    "url": "https://www.estatesales.net/NV/Henderson/89052/5178585"
+  },
+  {
+    "n": 9,
+    "mi": 17.8,
+    "type": "garage",
+    "title": "Coins, cards and collectibles sale",
+    "addr": "7039 Ray Charles Ln",
+    "city": "Las Vegas, NV 89119",
+    "lat": 36.061533,
+    "lng": -115.136623,
+    "start": 9,
+    "end": 13,
+    "hours": "9 am – 1 pm",
+    "day": "Sat",
+    "goods": "Sports and Pokémon cards, coins, silver, watches, WWII items, studio documents, power tools. No early birds.",
+    "url": "https://www.craigslist.org/view/d/las-vegas-nice-garage-sale-in-good/3P4YRfnmz9SmEC1wftDTnY"
+  },
+  {
+    "n": 10,
+    "mi": 19.8,
+    "type": "moving",
+    "title": "Moving / estate sale",
+    "addr": "11251 Albergotta Ct",
+    "city": "Las Vegas, NV 89141",
+    "lat": 35.98524,
+    "lng": -115.187845,
+    "start": 8,
+    "end": 15,
+    "hours": "Sat 8–3 · Sun 8–1",
+    "day": "Sat + Sun",
+    "goods": "Housewares, Christmas, furniture, men's Invicta watches (some new in box).",
+    "url": "https://yardsaletreasuremap.com/US/Nevada/Las-Vegas/11251-S-Albergotta-Ct/205646560/listing.html"
+  },
+  {
+    "n": 11,
+    "mi": 22.7,
+    "type": "estate",
+    "title": "Vintage 80s estate (Sterling)",
+    "addr": "Address posts Fri after 5 am (pin is approximate)",
+    "city": "Las Vegas, NV 89102",
+    "lat": 36.146267,
+    "lng": -115.182987,
+    "start": 8,
+    "end": 14,
+    "hours": "8 am – 2 pm",
+    "day": "Sat",
+    "goods": "Writer/producer/director estate billed as vintage 80s. No item list yet. No checks.",
+    "url": "https://www.estatesales.net/NV/Las-Vegas/89102/5175999"
+  },
+  {
+    "n": 12,
+    "mi": 23.0,
+    "type": "moving",
+    "title": "Immediate-move estate sale",
+    "addr": "Lucca Bluff, near Mountains Edge (no house number)",
+    "city": "Las Vegas, NV",
+    "lat": 36.0044,
+    "lng": -115.2451,
+    "start": 8,
+    "end": null,
+    "hours": "8 am – ?",
+    "day": "Sat",
+    "goods": "Furniture, antiques, retro finds, china, vintage jewelry, video games, DVDs, camping gear.",
+    "url": "https://www.craigslist.org/view/d/las-vegas-estate-sale-immediate-move/njiNyCaiiTQMda6fSvK8Pt"
+  },
+  {
+    "n": 13,
+    "mi": 23.8,
+    "type": "garage",
+    "title": "Huge sale",
+    "addr": "3373 Westwind Rd",
+    "city": "Las Vegas, NV 89146",
+    "lat": 36.12808,
+    "lng": -115.219009,
+    "start": 8,
+    "end": null,
+    "hours": "8 am – ?",
+    "day": "Sat + Sun",
+    "goods": "Furniture, beds, kids' items, clothing, kitchen, decor, electronics.",
+    "url": "https://www.craigslist.org/view/d/las-vegas-huge-sale-fri-sat-sun/qbTpZoMbEpgPsbQQvxzdPG"
+  },
+  {
+    "n": 14,
+    "mi": 26.2,
+    "type": "garage",
+    "title": "Kentshire Dr free pile",
+    "addr": "Kentshire Dr",
+    "city": "Las Vegas, NV 89117",
+    "lat": 36.128812,
+    "lng": -115.265696,
+    "start": 8,
+    "end": 17,
+    "hours": "8 am – 5 pm",
+    "day": "Sat + Sun",
+    "goods": "Free women's and kids' clothes, household goods.",
+    "url": "https://yardsaletreasuremap.com/US/Nevada/Las-Vegas/Kentshire-Dr/39010683/userlisting.html?s=tl"
+  },
+  {
+    "n": 15,
+    "mi": 26.3,
+    "type": "garage",
+    "title": "Super Saturday Sale",
+    "addr": "6304 Mandarin Dr",
+    "city": "Las Vegas, NV 89108",
+    "lat": 36.186913,
+    "lng": -115.228871,
+    "start": 7,
+    "end": 15,
+    "hours": "7 am – 3 pm",
+    "day": "Sat",
+    "goods": "Name-brand power tools, records, books, DVDs, artwork, cookware, furniture.",
+    "url": "https://yardsaletreasuremap.com/US/Nevada/Las-Vegas/6304-Mandarin-Dr/39011523/userlisting.html?s=tl"
+  },
+  {
+    "n": 16,
+    "mi": 27.0,
+    "type": "garage",
+    "title": "El Capitan garage sale",
+    "addr": "S El Capitan Way & W Rochelle Ave",
+    "city": "Las Vegas, NV 89147",
+    "lat": 36.111194,
+    "lng": -115.288087,
+    "start": 8,
+    "end": 15,
+    "hours": "8 am – 3 pm",
+    "day": "Sat",
+    "goods": "No item list.",
+    "url": "https://www.craigslist.org/view/d/las-vegas-spooner-lake-circle-garage/88B6MWpMdcFzJ9DrWvLkpQ"
+  },
+  {
+    "n": 17,
+    "mi": 27.7,
+    "type": "estate",
+    "title": "Final 2026 estate sale (Silver Lining)",
+    "addr": "4426 Prosperity Point St",
+    "city": "Las Vegas, NV 89147",
+    "lat": 36.108897,
+    "lng": -115.303221,
+    "start": 9,
+    "end": 13,
+    "hours": "9 am – 1 pm",
+    "day": "Sat",
+    "goods": "Limited shopper numbers, no large bags. Confirm address on listing.",
+    "url": "https://yardsaletreasuremap.com/US/Nevada/Las-Vegas/4426-Prosperity-Point-St/39010363/userlisting.html?s=tl"
+  },
+  {
+    "n": 18,
+    "mi": 27.8,
+    "type": "garage",
+    "title": "Storage items sale",
+    "addr": "7700 W Velvet Canyon Ave",
+    "city": "Las Vegas, NV 89128",
+    "lat": 36.183163,
+    "lng": -115.262054,
+    "start": 8,
+    "end": null,
+    "hours": "8 am – ?",
+    "day": "Sat + Sun",
+    "goods": "Mixed storage items, new inventory weekly.",
+    "url": "https://yardsaletreasuremap.com/US/Nevada/Las-Vegas/7700-W-Velvet-Canyon-Ave/166523626/listing.html"
+  },
+  {
+    "n": 19,
+    "mi": 29.8,
+    "type": "moving",
+    "title": "Garage / moving sale",
+    "addr": "11048 Evvie Ln",
+    "city": "Las Vegas, NV 89135",
+    "lat": 36.126981,
+    "lng": -115.334882,
+    "start": 8,
+    "end": 14,
+    "hours": "8 am – 2 pm",
+    "day": "Sat",
+    "goods": "Furniture, tools, costume jewelry, books, DVDs, ceramics.",
+    "url": "https://yardsaletreasuremap.com/US/Nevada/Las-Vegas/11048-Evvie-Ln/39009849/userlisting.html?s=tl"
+  },
+  {
+    "n": 20,
+    "mi": 30.0,
+    "type": "estate",
+    "title": "MCM furniture estate sale",
+    "addr": "3013 Hidden Treasure Dr",
+    "city": "Las Vegas, NV 89134",
+    "lat": 36.215688,
+    "lng": -115.285252,
+    "start": 7,
+    "end": null,
+    "hours": "7 am – ?",
+    "day": "Sat + Sun",
+    "goods": "Mid-century dressers and nightstands, lucite stools and coffee table.",
+    "url": "https://yardsaletreasuremap.com/US/Nevada/Las-Vegas/3013-Hidden-Treasure-Dr/354541401/listing.html"
+  },
+  {
+    "n": 21,
+    "mi": 30.1,
+    "type": "estate",
+    "title": "Copper Kitchen Collection",
+    "addr": "Address posts Fri after 9 am (pin is approximate)",
+    "city": "Las Vegas, NV 89134",
+    "lat": 36.21,
+    "lng": -115.29,
+    "start": 9,
+    "end": 14,
+    "hours": "Sat 9–2 · Sun 10–2",
+    "day": "Sat + Sun",
+    "goods": "100+ copper pieces, cobalt glass, blue and white porcelain, ginger jars. Cash, Venmo or Zelle.",
+    "url": "https://www.estatesales.net/NV/Las-Vegas/89134/5178879"
+  },
+  {
+    "n": 22,
+    "mi": 31.7,
+    "type": "garage",
+    "title": "Big garage sale (bulk stock)",
+    "addr": "11229 Cerise Rose Ave",
+    "city": "Las Vegas, NV 89144",
+    "lat": 36.185596,
+    "lng": -115.341438,
+    "start": 8,
+    "end": 15,
+    "hours": "8 am – ~3 pm",
+    "day": "Sat + Sun",
+    "goods": "Unitemized stock; seller will sell the lot to one buyer. 8 am start stated for Sunday only.",
+    "url": "https://www.craigslist.org/view/d/las-vegas-big-garage-sale/qYAT4gRA4HBWhxP5oWKyZ4"
+  }
+];
+
+
+const LABEL = {estate:"Estate sale", garage:"Garage / yard", moving:"Moving sale"};
+const CLS   = {estate:"t-estate", garage:"t-garage", moving:"t-moving"};
+
+/* ---------- map ---------- */
+const map = L.map('map', {scrollWheelZoom:false}).setView([36.08,-115.05], 10);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom:18, attribution:'&copy; OpenStreetMap'
+}).addTo(map);
+
+L.circleMarker(ORIGIN, {radius:7, color:'#0F1E24', weight:3, fillColor:'#fff', fillOpacity:1})
+ .addTo(map).bindPopup('<b>Start — ' + ORIGIN_LABEL + '</b>');
+
+const markers = {};
+SALES.forEach(s=>{
+  const icon = L.divIcon({
+    className:'shield-pin',
+    html:`<div class="shield ${CLS[s.type]}" id="pin-${s.n}">${s.n}</div>`,
+    iconSize:[30,34], iconAnchor:[15,34], popupAnchor:[0,-32]
+  });
+  const m = L.marker([s.lat,s.lng],{icon}).addTo(map)
+    .bindPopup(`<b>${s.n}. ${s.title}</b><br>${s.addr}<br>${s.city}<br><b>${s.hours}</b>`);
+  m.on('click',()=>select(s.n,false));
+  markers[s.n]=m;
+});
+map.fitBounds(L.latLngBounds([ORIGIN, ...SALES.map(s=>[s.lat,s.lng])]).pad(0.12));
+
+/* ---------- list ---------- */
+const listEl = document.getElementById('list');
+let filter='all', dayFilter='all', sortBy='distance', selected=null;
+const DAYS = [...new Set(SALES.flatMap(s=>(s.day||'').split('+').map(d=>d.trim()).filter(Boolean)))];
+if(DAYS.length>1) document.getElementById('daygroup').hidden = false;
+
+function render(){
+  const rows = SALES
+    .filter(s=> filter==='all' || s.type===filter)
+    .filter(s=> dayFilter==='all' || (s.day||'').includes(dayFilter))
+    .sort((a,b)=> sortBy==='distance' ? a.mi-b.mi : a.start-b.start || a.mi-b.mi);
+
+  listEl.innerHTML = rows.map(s=>`
+    <button class="stop ${selected===s.n?'sel':''}" data-n="${s.n}">
+      <span class="badge">
+        <span class="num ${CLS[s.type]}">${s.n}</span>
+        <span class="mi">${s.mi} mi</span>
+      </span>
+      <span>
+        <span class="kind ${CLS[s.type]}">${LABEL[s.type]}</span>
+        <h2>${s.title}</h2>
+        <p class="addr">${s.addr}<br>${s.city}</p>
+        <p class="hours">${s.end===null?'<span class="warn">'+s.hours+'</span>':s.hours}${DAYS.length>1&&s.day?'<span class="day">'+s.day+'</span>':''}</p>
+        <p class="goods">${s.goods}</p>
+        <span class="links">
+          <a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(s.addr+', '+s.city)}" target="_blank" rel="noopener">Directions ↗</a>
+          <a href="${s.url}" target="_blank" rel="noopener">Listing ↗</a>
+        </span>
+      </span>
+    </button>`).join('');
+
+  listEl.querySelectorAll('.stop').forEach(b=>{
+    b.addEventListener('click',()=>select(+b.dataset.n,true));
+  });
+}
+
+function select(n, fly){
+  selected=n;
+  document.querySelectorAll('.shield').forEach(p=>p.classList.remove('active'));
+  const pin=document.getElementById('pin-'+n); if(pin) pin.classList.add('active');
+  if(fly){ map.flyTo([SALES.find(s=>s.n===n).lat, SALES.find(s=>s.n===n).lng], 14, {duration:.6}); markers[n].openPopup(); }
+  render();
+  const card=listEl.querySelector(`.stop[data-n="${n}"]`);
+  if(card && fly) card.scrollIntoView({block:'nearest', behavior:'smooth'});
+}
+
+/* ---------- controls ---------- */
+document.querySelectorAll('.chip[data-filter]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    filter=btn.dataset.filter;
+    document.querySelectorAll('.chip[data-filter]').forEach(b=>b.setAttribute('aria-pressed', b===btn));
+    render();
+  });
+});
+document.querySelectorAll('.chip[data-day]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    dayFilter=btn.dataset.day;
+    document.querySelectorAll('.chip[data-day]').forEach(b=>b.setAttribute('aria-pressed', b===btn));
+    render();
+  });
+});
+const sortBtn=document.getElementById('sortBtn');
+sortBtn.addEventListener('click',()=>{
+  sortBy = sortBy==='distance' ? 'start' : 'distance';
+  sortBtn.textContent = 'Sort: ' + (sortBy==='distance'?'distance':'opening time');
+  sortBtn.setAttribute('aria-pressed', sortBy!=='distance');
+  render();
+});
+
+/* ---------- open-window chart ---------- */
+const T0=6, T1=17;
+const pct = h => ((h-T0)/(T1-T0))*100;
+document.getElementById('chart').innerHTML = SALES.map(s=>{
+  const end = s.end===null ? Math.min(s.start+3.2, T1) : s.end;
+  const tag = DAYS.length>1 && s.day ? ` <i style="font-style:normal;opacity:.65">${s.day.slice(0,2)}</i>` : '';
+  return `<div class="row"><b>${s.n}${tag}</b><span class="track">
+    <span class="bar ${CLS[s.type]} ${s.end===null?'open-end':''}"
+      style="left:${pct(s.start)}%;width:${pct(end)-pct(s.start)}%"></span></span></div>`;
+}).join('');
+document.getElementById('ruler').innerHTML =
+  [6,8,10,12,14,16].map(h=>`<span style="left:${pct(h)}%">${h>12?h-12:h}${h<12?'a':'p'}</span>`).join('');
+
+render();
+</script>
+</body>
+</html>
